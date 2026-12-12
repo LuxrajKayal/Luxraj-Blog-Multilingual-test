@@ -1,0 +1,39 @@
+name: Seed multilingual category source pages
+on:
+  push:
+    branches: [seed-localized-landings-20261212]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Generate independent source landings
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp scripts/seed-edition-landings.mjs "$RUNNER_TEMP/seed-edition-landings.mjs"
+          cp documentation/MULTILINGUAL-DEVELOPMENT.md "$RUNNER_TEMP/MULTILINGUAL-DEVELOPMENT.md"
+          git checkout -B main origin/main
+          test "$(git rev-parse HEAD)" = "5fa83eae607ee89443ff09a2a560aa96c46ae700"
+          cp "$RUNNER_TEMP/seed-edition-landings.mjs" scripts/
+          cp "$RUNNER_TEMP/MULTILINGUAL-DEVELOPMENT.md" documentation/
+          node scripts/seed-edition-landings.mjs
+          python3 scripts/assign-page-ids.py
+          python3 scripts/assign-page-ids.py --check
+          node scripts/build-site.mjs
+          git add -- scripts/seed-edition-landings.mjs documentation/MULTILINGUAL-DEVELOPMENT.md site/ar site/es page-id-data/registry.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Seed localized category landings with explicit English article fallback"
+          git push origin HEAD:main
+          gh workflow run pages.yml --ref main
