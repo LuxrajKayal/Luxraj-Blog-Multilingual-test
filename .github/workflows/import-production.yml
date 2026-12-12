@@ -1,21 +1,15 @@
-name: One-time production main import
+name: Deploy multilingual test baseline
 on:
   push:
     branches: [transfer-production-main-20261212]
 permissions:
-  contents: write
+  contents: read
+  actions: write
 jobs:
-  import-main:
+  dispatch:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - name: Import exact production main commit
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags https://github.com/LuxrajKayal/Luxraj-Blog.git refs/heads/main
-          source_commit=2d6dc1df9d68a134197edc6fdf37b6fe8d85b0ac
-          test "$(git rev-parse FETCH_HEAD)" = "$source_commit"
-          test "$(git rev-parse "$source_commit^{tree}")" = ee8ba5720294863a86bb6f3a0b424c5ab86aaef9
-          git push --force-with-lease=refs/heads/main:719a78c1c58d123500f9ea68053f61587c2fe0b5 origin "$source_commit:refs/heads/main"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$source_commit"
+      - name: Dispatch existing deployment on test main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
